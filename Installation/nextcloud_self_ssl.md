@@ -8,14 +8,14 @@
 
 ### Folder Skel for CA
 
-[dirname]
-├─crl/
-├─newcerts/
-├─private
-│ └──primary.key.pem
-├─serial/
-├─root_cert.pem
-└─index.txt
+[dirname]<br>
+├─crl/<br>
+├─newcerts/<br>
+├─private<br>
+│ └──primary.key.pem<br>
+├─serial/<br>
+├─root_cert.pem<br>
+└─index.txt<br>
 
 ### 1. Root Key/Pair
 
@@ -106,7 +106,7 @@ openssl verify -CAfile /root/RSCerts/certs/certs/Rimshot_Root_CA.cert.pem /root/
 cat /root/RSCerts/intermediate/certs/Rimshot_Tls_CA.cert.pem /root/RSCerts/certs/certs/Rimshot_Root_CA.cert.pem > /root/RSCerts/intermediate/certs/Rimshot-chain.cert.pem
 ```
 
-> #### NOTE
+> [!NOTE]
 >
 > Our certificate chain file must include the root certificate because no client application knows about it yet.<br />
 > A better option, particularly if you’re administrating an intranet, is to install your root certificate on every client that needs to connect. In that case, the chain file need only contain your intermediate certificate
