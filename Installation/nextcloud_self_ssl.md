@@ -156,8 +156,9 @@ cat /srv/intermediate/certs/Your_SigCA.cert.pem /srv/certs/certs/Your_RootCA_Nam
 
 ### 3. Server | Client Key/Pair
 
-- Save this config as ca_inter.conf
-  It largely ressembles the ca_root.conf, with differences in dir, pathlen:0, different sign policies
+- Save [this config](#CA_SERVER-CONF] as ca_server.conf in /srv/intermediate/<br>
+  It largely resembles the ca_inter.conf. I like to keep things clean, eg one conf per server.<br>
+  You could also create a server_conf in /srv/ if you like to keeps thing separated
 - Generate the server/user key
 
 ```
@@ -194,17 +195,35 @@ openssl verify -CAfile /srv/intermediate/certs/Rimshot-chain.cert.pem /srv/inter
 
 ---
 
-#### Update your CA's on Debian
+### 4. Update your CA
+##### Debian 
+- Copy your ROOT CA file to here
 ```bash
-cp your/cert/file /usr/local/share/ca-certificates/
+cp your/cert/file.pem /usr/local/share/ca-certificates/
 
 ```
-> #### NOTE
->
-> Our certificate chain file must include the root certificate because no client application knows about it yet.<br />
->
+- rename it to .crt
+```bash
+mv /usr/local/share/ca-certificates/ROOT_CA.pem /usr/local/share/ca-certificates/ROOT_CA_.crt
+
+```
+- update the trust chain
+```bash
+update-ca-certificates
+```
+##### Arch
+- Add your cert to the trust
+```bash
+trust anchor /path/to/your/ROOT_CA
+```
+
+- update the trust chain
+```bash
+update-ca-trust
+```
 
 ---
+### 5. Configs
 
 ##### CA_ROOT CONFIG
 > [!CAUTION]
@@ -447,7 +466,7 @@ keyUsage = critical, digitalSignature, cRLSign, keyCertSign
 
 ---
 
-##### ca_server.conf
+##### CA_SERVER CONF
 > [!CAUTION]
 > Fill the blank DEFAULTS setting with your informations<br>
 > Special caution to commonName
