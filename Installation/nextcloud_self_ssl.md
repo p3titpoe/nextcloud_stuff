@@ -70,9 +70,12 @@ touch index.txt
 echo 1000 > serial
 ```
 
-- Save [this conf file](#CA_ROOT-CONFIG) (exemple for Self Signed). save as ca_root.conf
-- Generate the root key
-  We use 2048 bits, as it's meant for dev purposes
+- Save [this conf file](#CA_ROOT-CONFIG) ca_root.conf in /srv/certs/<br>
+- Generate the root key (write down the passw)<br>
+
+>[!NOTE]
+> We use 2048 bits, as it's meant for dev purposes.(4096 can take some time on lesser spec'd machines)
+> But you can go 4096 if you like. You might need to adapt this line config files then
 
 ```bash
 openssl genrsa -aes256 -out private/ca.key.pem 2048
@@ -82,7 +85,7 @@ openssl genrsa -aes256 -out private/ca.key.pem 2048
 
 ```bash
 openssl req -config ca_root.conf \ 
--key /srv/certs/private/rimshotCA.key \
+-key /srv/certs/private/ROOTCA.key \
 -new -x509 -days 7300 -sha256 -extensions v3_ca \
 -out /srv/certs/Your_RootCA_Name.cert.pem
 ```
@@ -108,25 +111,25 @@ echo 1000 > serial
 
 - Save [this config](#CA_INTER-CONF)as ca_inter.conf in /srv/intermediate/<br>
   It largely ressembles the ca_root.conf, with differences in dir, pathlen:0, different sign policies
-- Generate the intermediate key
+- Generate the intermediate key (write down the passw)
 
 ```
-openssl genrsa -aes256 -out private/Rimshot_Tls.key.pem 2048
+openssl genrsa -aes256 -out private/Your_SigCA.key.pem 2048
 ```
 
-- Create a CSR (certifivate signing request) **Make sure to specify intermediate/ca_inter.conf**
+- Create a CSR (certificate signing request) **Make sure to specify intermediate/ca_inter.conf**
 
 ```bash
 openssl req -config /srv/intermediate/ca_inter.conf -new -sha256 \
-    -key /srv/intermediate/private/rimshot_tls.key.pem \
-    -out /srv/intermediate/csr/Rimshot_Tls.csr.pem
+    -key /srv/intermediate/private/Your_SigCA.key.pem \
+    -out /srv/intermediate/csr/Your_SigCA_req.csr.pem
 ```
 
 - Create the intermediate certificate **Make sure to specify certs/ca_root.conf**
 
 ```bash
 openssl ca -config /srv/certs/ca_root.conf -extensions v3_intermediate_ca \
--days 3650 -notext -md sha256 -in /srv/intermediate/csr/Rimshot_Tls.csr.pem \
+-days 3650 -notext -md sha256 -in /srv/intermediate/csr/Your_SigCA_req.csr.pem \
 -out /srv/intermediate/certs/Your_SigCA.cert.pem
 ```
 
@@ -139,13 +142,13 @@ openssl x509 -noout -text -in /srv/certs/intermediate/certs/Your_SigCA.cert.pem
 - Verify the intermediate cert Should return ok
 
 ```bash
-openssl verify -CAfile /srv/certs/certs/certs/Your_RootCA_Name.cert.pem /srv/intermediate/certs/Your_SigCA.cert.pem
+openssl verify -CAfile /srv/certs/certs/Your_RootCA_Name.cert.pem /srv/intermediate/certs/Your_SigCA.cert.pem
 ```
 
 - Create a cert chain file Needed for applications to verify the signing cert against the root cert
 
 ```bash
-cat /srv/intermediate/certs/Your_SigCA.cert.pem /srv/certs/certs/Your_RootCA_Name.cert.pem > /srv/intermediate/certs/Rimshot-chain.cert.pem
+cat /srv/intermediate/certs/Your_SigCA.cert.pem /srv/certs/certs/Your_RootCA_Name.cert.pem > /srv/intermediate/certs/Your-Chain.cert.pem
 ```
 
 > [!NOTE]
@@ -156,42 +159,46 @@ cat /srv/intermediate/certs/Your_SigCA.cert.pem /srv/certs/certs/Your_RootCA_Nam
 
 ### 3. Server | Client Key/Pair
 
-- Save [this config](#CA_SERVER-CONF] as ca_server.conf in /srv/intermediate/<br>
-  It largely resembles the ca_inter.conf. I like to keep things clean, eg one conf per server.<br>
+- Copy [this config](#CA_INTER-CONF] as ca_server.conf in /srv/intermediate/<br>
+  Change the commonName to.<br>
   You could also create a server_conf in /srv/ if you like to keeps thing separated
-- Generate the server/user key
+- Generate the server/user key.<br>
+  This time, no password. Otherwise, your server will ask the password on every restart.
 
-```
-openssl genrsa -out private/testcloud.key.pem 2048
+```bash
+openssl genrsa -out private/Your-Server.key.pem 2048
 ```
 
 - Create a CSR (Certificate Signing Request) **Make sure to specify intermediate/ca_server.conf**
 
 ```bash
 openssl req -config /srv/intermediate/ca_server.conf -new -sha256 \
-    -key /srv/intermediate/private/testcloud.key.pem \
-    -out /srv/intermediate/csr/testcloud_cert.csr.pem
+    -key /srv/intermediate/private/Your-Server.key.pem \
+    -out /srv/intermediate/csr/Your-Server_req.csr.pem
 ```
 
-- Create the server certificate **Make sure to sepecify certs/ca_server.conf**
+- Create the server certificate **Make sure to specify certs/ca_server.conf**
 
 ```bash
 openssl ca -config /srv/intermediate/ca_server.conf -extensions server_cert \
--days 400 -notext -md sha256 -in /srv/intermediate/csr/testcloud_cert.csr.pem \
--out /srv/intermediate/certs/testcloud.rimshot.cert.pem
+-days 400 -notext -md sha256 -in /srv/intermediate/csr/Your-Server_req.csr.pem \
+-out /srv/intermediate/certs/Your-Server.cert.pem
 ```
 
 - Test the new intermediate cert
 
 ```bash
-openssl x509 -noout -text -in /srv/intermediate/certs/testcloud.rimshot.cert.pem
+openssl x509 -noout -text -in /srv/intermediate/certs/Your-Server.cert.pem
 ```
 
 - Verify the intermediate cert Should return ok
 
 ```bash
-openssl verify -CAfile /srv/intermediate/certs/Rimshot-chain.cert.pem /srv/intermediate/certs/testcloud.rimshot.cert.pem
+openssl verify -CAfile /srv/intermediate/certs/You-Chain.cert.pem /srv/intermediate/certs/Your-Server.cert.pem
 ```
+---
+### 4. 
+
 
 ---
 
@@ -227,7 +234,7 @@ update-ca-trust
 
 ##### CA_ROOT CONFIG
 > [!CAUTION]
-> Fill the blank DEFAULTS setting with your informations
+> - Replace the highlighted settings in the config file
 
 
 ```bash
@@ -237,7 +244,7 @@ default_ca = CA_default
 
 [ CA_default ]
 # Directory and file locations. 
-dir              = /srv/certs
+dir              = /srv/certs **<-- SET YOUR DIR WHERE ROOT CA LIVES HERE** 
 certs            = $dir/certs
 crl_dir          = $dir/crl
 new_certs_dir    = $dir/newcerts
@@ -246,8 +253,8 @@ serial           = $dir/serial
 RANDFILE         = $dir/private/.rand
 
 # The root key and root certificate.
-private_key      = $dir/private/rimshotCA.key
-certificate      = $dir/certs/Your_RootCA_Name.cert.pem
+private_key      = $dir/private/ROOTCA.key **<-- SET THE NAME OF YOUR ROOT CA KEY HERE** 
+certificate      = $dir/certs/Your_RootCA_Name.cert.pem **<-- SET THE NAME OF YOUR ROOT CERTIFICATE HERE** 
 
 # For certificate revocation lists.
 crlnumber        = $dir/crlnumber
@@ -301,7 +308,7 @@ localityName                    = Locality Name
 organizationalUnitName          = Organizational Unit Name
 emailAddress			= Email Address
 
-# YOUR INFORMATION
+# YOUR INFORMATION **<-- FILL OUT YOUR INFORMATIONS HERE ** 
 countryName_default             = 
 stateOrProvinceName_default     = 
 localityName_default            = 
@@ -376,12 +383,13 @@ extendedKeyUsage = critical, OCSPSigning
 ##### CA_INTER CONF
 
 > [!CAUTION]
-> Fill the blank DEFAULTS setting with your information
+> - Replace the highlighted settings in the config file
+> - The commonName should be different from you root CA 
  
 ```bash
 [ CA_default ]
 # Directory and file locations.
-dir              = /srv/intermediate
+dir              = /srv/intermediate **<-- SET YOUR DIR WHERE ROOT CA LIVES HERE**
 certs            = $dir/certs
 crl_dir          = $dir/crl
 new_certs_dir    = $dir/newcerts
@@ -390,8 +398,8 @@ serial           = $dir/serial
 RANDFILE         = $dir/private/.rand
 
 # The root key and root certificate.
-private_key      = $dir/private/Rimshot_Tls_CA.key.pem
-certificate      = $dir/certs/Your_SigCA.cert.pem
+private_key      = $dir/private/Your_SigCA.key.pem **<-- SET THE NAME OF YOUR INTERMEDIATE CA KEY HERE** 
+certificate      = $dir/certs/Your_SigCA.cert.pem **<-- SET THE NAME OF YOUR INTERMEDIATE CERTIFICATE HERE** 
 
 # For certificate revocation lists.
 crlnumber        = $dir/crlnumber
@@ -437,7 +445,7 @@ string_mask         = utf8only
 default_md          = sha256
 x509_extensions     = v3_intermediate_ca
 
-[req_distinguished_name]
+[req_distinguished_name] 
 commonName                      = Common Name
 countryName                     = Country Name (2 letter code)
 stateOrProvinceName             = State or Province Name
@@ -446,7 +454,7 @@ localityName                    = Locality Name
 organizationalUnitName          = Organizational Unit Name
 emailAddress					= Email Address
 
-# YOUR INFORMATION
+# YOUR INFORMATION **<-- FILL OUT YOUR INFORMATIONS HERE ** 
 countryName_default             = 
 stateOrProvinceName_default     = 
 localityName_default            =
@@ -468,56 +476,11 @@ keyUsage = critical, digitalSignature, cRLSign, keyCertSign
 
 ##### CA_SERVER CONF
 > [!CAUTION]
-> Fill the blank DEFAULTS setting with your informations<br>
-> Special caution to commonName
+> - Replace the highlighted settings  
+> - Special caution to commonName, it must be your domain-name
 
 
 ```bash
-[ ca ]
-# `man ca`
-default_ca = CA_default
-
-[ CA_default ]
-# Directory and file locations.
-dir              = /root/RSCerts/intermediate
-certs            = $dir/certs
-crl_dir          = $dir/crl
-new_certs_dir    = $dir/newcerts
-database         = $dir/index.txt
-serial           = $dir/serial
-RANDFILE         = $dir/private/.rand
-
-# The root key and root certificate.
-private_key      = $dir/private/rimshot_tls.key.pem
-certificate      = $dir/certs/Rimshot_Tls_CA.cert.pem
-
-# For certificate revocation lists.
-crlnumber        = $dir/crlnumber
-crl              = $dir/crl/Rimshot_Tls_CA.crl.pem
-crl_extensions   = crl_ext
-default_crl_days = 30
-
-# SHA-1 is deprecated, so use SHA-2 instead.
-default_md       = sha256
-name_opt         = ca_default
-cert_opt         = ca_default
-default_days     = 730
-preserve         = no
-policy           = policy_loose
-copy_extension	 = copy
-
-[ policy_loose ]
-# Allow the intermediate CA to sign a more diverse range of certificates.
-# See the POLICY FORMAT section of the `ca` man page.
-countryName             = optional
-stateOrProvinceName     = optional
-localityName            = optional
-organizationName        = optional
-organizationalUnitName  = optional
-commonName              = supplied
-emailAddress            = optional
-
-
 [ req ]
 # Options for the `req` tool (`man req`).
 default_bits        = 2048
@@ -535,7 +498,7 @@ localityName                    = Locality Name
 organizationalUnitName          = Organizational Unit Name
 emailAddress					= Email Address
 
-# YOUR INFORMATION
+# YOUR INFORMATION **<-- REPLACE YOUR INFORMATIONS HERE **
 countryName_default             = 
 stateOrProvinceName_default     = 
 localityName_default            = 
