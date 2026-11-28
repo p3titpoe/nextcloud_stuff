@@ -1,12 +1,26 @@
 ## Steps to SSL Certs
 
+> [!NOTE]
+> - programs relying on the OS Certificate Authorities will work
+> - Fire Fox will see the site as properly secured
+
+> [!WARNING]
+> !Python requests library relies on [certifi CA's](https://requests.readthedocs.io/en/latest/user/advanced/#ca-certificates), which are basically Mozilla approved CA's.
+> To make requests work in both dev / test and production, point it to the CA-cert file of your OS.<br>
+> 
+> ["REQUESTS_CA_BUNDLE"] ='/path/to/your/ssl/ca-certs'
+
+
+
 ### Signing Flow:
 
 1. Root Key and cert creation
 2. Intermediate CA key, cert & csr signed by root ca
 3. Client / Server certs, signed by intermediate
 
+
 ### Folder Skel for CA
+The root and intermediate folder must  have a specific directory skeleton for a proper cert mechnanism
 
 [dirname]<br>
 ├─crl/<br>
