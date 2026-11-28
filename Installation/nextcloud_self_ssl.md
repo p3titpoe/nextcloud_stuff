@@ -1,14 +1,29 @@
 ## Steps to SSL Certs
 
 > [!NOTE]
-> - programs relying on the OS Certificate Authorities will work
-> - Fire Fox will see the site as properly secured
+> - Programs relying on the OS Certificate Authorities (cURL...) will work
+> - Browsers will see the site as properly secured
 
-> [!INFO]
-> !Python requests library relies on [certifi CA's](https://requests.readthedocs.io/en/latest/user/advanced/#ca-certificates), which are basically Mozilla approved CA's.
+> [!TIP]
+> !Python requests library relies on [certifi CA's](https://requests.readthedocs.io/en/latest/user/advanced/#ca-certificates), which are basically Mozilla approved CA's.<br>
 > To make requests work in both dev / test and production, point it to the CA-cert file of your OS.<br>
 > 
 > ["REQUESTS_CA_BUNDLE"] ='/path/to/your/ssl/ca-certs'
+>
+> **On Debian & derivatives**
+> ["REQUESTS_CA_BUNDLE"] ='/etc/ssl/certs/ca-certificates.crt'
+> **On Arch & derivatives**
+> ["REQUESTS_CA_BUNDLE"] ='/etc/ca-certificates/extracted/tls-ca-bundle.pem'
+
+```python
+# Make this import in your main.py, eg. the first loaded file
+import os
+os.environ["REQUESTS_CA_BUNDLE"] ='/etc/ca-certificates/extracted/tls-ca-bundle.pem'
+
+```
+
+
+
 
 
 
