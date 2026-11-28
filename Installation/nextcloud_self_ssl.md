@@ -443,7 +443,52 @@ keyUsage = critical, digitalSignature, cRLSign, keyCertSign
 
 ##### ca_server.conf
 
-```
+```bash
+[ ca ]
+# `man ca`
+default_ca = CA_default
+
+[ CA_default ]
+# Directory and file locations.
+dir              = /root/RSCerts/intermediate
+certs            = $dir/certs
+crl_dir          = $dir/crl
+new_certs_dir    = $dir/newcerts
+database         = $dir/index.txt
+serial           = $dir/serial
+RANDFILE         = $dir/private/.rand
+
+# The root key and root certificate.
+private_key      = $dir/private/rimshot_tls.key.pem
+certificate      = $dir/certs/Rimshot_Tls_CA.cert.pem
+
+# For certificate revocation lists.
+crlnumber        = $dir/crlnumber
+crl              = $dir/crl/Rimshot_Tls_CA.crl.pem
+crl_extensions   = crl_ext
+default_crl_days = 30
+
+# SHA-1 is deprecated, so use SHA-2 instead.
+default_md       = sha256
+name_opt         = ca_default
+cert_opt         = ca_default
+default_days     = 730
+preserve         = no
+policy           = policy_loose
+copy_extension	 = copy
+
+[ policy_loose ]
+# Allow the intermediate CA to sign a more diverse range of certificates.
+# See the POLICY FORMAT section of the `ca` man page.
+countryName             = optional
+stateOrProvinceName     = optional
+localityName            = optional
+organizationName        = optional
+organizationalUnitName  = optional
+commonName              = supplied
+emailAddress            = optional
+
+
 [ req ]
 # Options for the `req` tool (`man req`).
 default_bits        = 2048
@@ -461,14 +506,14 @@ localityName                    = Locality Name
 organizationalUnitName          = Organizational Unit Name
 emailAddress					= Email Address
 
-# Optionally, specify some defaults.
-countryName_default             = LU
-stateOrProvinceName_default     = Luxembourg
-localityName_default            = Bech-Kleinmacher
-0.organizationName_default      = Rimshot
-organizationalUnitName_default	= 1V
-emailAddress_default            = hello@rimshot.lu
-commonName						= testcloud.rimshot.lu
+#Specify some defaults.
+countryName_default             = 
+stateOrProvinceName_default     = 
+localityName_default            = 
+0.organizationName_default      = 
+organizationalUnitName_default	= 
+emailAddress_default            = 
+commonName						= **YOUR-DOMAIN.com**
 
 [ server_cert ]
 # Extensions for server certificates (`man x509v3_config`).
@@ -482,7 +527,7 @@ extendedKeyUsage 		= serverAuth
 subjectAltName 			= @alt_names
 
 [ alt_names ]
-DNS.1 = testcloud.rimshot.lu
-DNS.2 = *testcloud.rimshot.lu
-IP.1 = 192.168.178.38
+DNS.1 = **YOUR-DOMAIN.com**
+DNS.2 = * **YOUR-DOMAIN.com**
+IP.1 = **YOUR-IP**
 ```
