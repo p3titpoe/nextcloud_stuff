@@ -109,7 +109,7 @@ touch index.txt
 echo 1000 > serial
 ```
 
-- Save [this config](#CA_INTER-CONF)as ca_inter.conf in /srv/intermediate/<br>
+- Save [this config](#CA_INTER-CONF) as ca_inter.conf in /srv/intermediate/<br>
   It largely ressembles the ca_root.conf, with differences in dir, pathlen:0, different sign policies
 - Generate the intermediate key (write down the passw)
 
@@ -159,9 +159,11 @@ cat /srv/intermediate/certs/Your_SigCA.cert.pem /srv/certs/certs/Your_RootCA_Nam
 
 ### 3. Server | Client Key/Pair
 
-- Copy [this config](#CA_INTER-CONF] as ca_server.conf in /srv/intermediate/<br>
-  Change the commonName to.<br>
-  You could also create a server_conf in /srv/ if you like to keeps thing separated
+- Copy ca_server.conf in /srv/intermediate/<br>
+ ```bash
+cp /srv/intermediate/ca_inter.conf /srv/intermediate/ca_server.conf 
+```
+- Change the settings like indicated in [server config](#CA_SERVER-CONF]<br>
 - Generate the server/user key.<br>
   This time, no password. Otherwise, your server will ask the password on every restart.
 
@@ -211,12 +213,49 @@ Now, symlink the cert & key from from site, as well as the chain.crt
 
 ```bash
 ln -s /srv/intermediate/certs/Your-Server.cert.pem
-ln -s /srv/intermediate/certs/Your-Server.key.pem
+ln -s /srv/intermediate/private/Your-Server.key.pem
 ln -s /srv/intermediate/certs/Your-Chain.cert.pem
 
 ```
 SSL configs for servers should point to these symlinks
+---
+#### 4.1 APACHE SSL conf
+```bash
+ ServerName  testcloud.rimshot.lu
+  ServerAdmin admin@testcloud.rimshot.lu
+  ProxyPreserveHost On  
+  
+  DocumentRoot /var/www/nextcloud/
+        
+  ErrorLog ${APACHE_LOG_DIR}/error.log
+  CustomLog ${APACHE_LOG_DIR}/access.log combined
+  
+  #SSL
+   SSLEngine on
+   SSLProtocol All -SSLv2 -SSLv3 -TLSv1 -TLSv1.1
+   SSLCertificateFile /srv/sites/your-site.com/Your-Server.cert.pem
+   SSLCertificateKeyFile /srv/sites/your-site.com/Your-Server.key.pem
+   SSLCertificateChainFile /srv/sites/your-site.com/Your-Chain.cert.crt
+   Header always set Strict-Transport-Security "max-age=31536000"
 
+  <Directory /var/www/nextcloud/>
+     Require all granted
+     AllowOverride All
+     Options FollowSymLinks MultiViews
+
+     <IfModule mod_dav.c>
+        Dav off
+     </IfModule>
+     SetEnv HOME /var/www/nextcloud
+     SetEnv HTTP_HOME /var/www/nextcloud
+     Satisfy Any 
+  </Directory>
+  
+ # RewriteEngine On
+  RewriteCond %{SERVER_NAME} =nextcloud.example.com
+  RewriteRule ^ https://%{SERVER_NAME}%{REQUEST_URI[END,NE,R=permanent]
+
+```
 
 
 ---
