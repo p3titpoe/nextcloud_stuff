@@ -4,7 +4,7 @@
 > - programs relying on the OS Certificate Authorities will work
 > - Fire Fox will see the site as properly secured
 
-> [!WARNING]
+> [!INFO]
 > !Python requests library relies on [certifi CA's](https://requests.readthedocs.io/en/latest/user/advanced/#ca-certificates), which are basically Mozilla approved CA's.
 > To make requests work in both dev / test and production, point it to the CA-cert file of your OS.<br>
 > 
