@@ -70,7 +70,7 @@ touch index.txt
 echo 1000 > serial
 ```
 
-- Prepare conf file (exemple for Self Signed) save as ca_root.conf
+- Save [this conf file](#CA_ROOT-CONFIG) (exemple for Self Signed). save as ca_root.conf
 - Generate the root key
   We use 2048 bits, as it's meant for dev purposes
 
@@ -106,7 +106,7 @@ touch index.txt
 echo 1000 > serial
 ```
 
-- Save this config as ca_inter.conf
+- Save [this config]( as ca_inter.conf
   It largely ressembles the ca_root.conf, with differences in dir, pathlen:0, different sign policies
 - Generate the intermediate key
 
@@ -206,7 +206,7 @@ cp your/cert/file /usr/local/share/ca-certificates/
 
 ---
 
-##### ca_root.conf
+##### CA_ROOT CONFIG
 
 ```bash
 [ ca ]
