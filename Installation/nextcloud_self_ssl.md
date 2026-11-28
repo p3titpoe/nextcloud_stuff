@@ -5,15 +5,16 @@
 > - Browsers will see the site as properly secured
 
 > [!TIP]
-> !Python requests library relies on [certifi CA's](https://requests.readthedocs.io/en/latest/user/advanced/#ca-certificates), which are basically Mozilla approved CA's.<br>
+> Python requests library relies on [certifi CA's](https://requests.readthedocs.io/en/latest/user/advanced/#ca-certificates), which are basically Mozilla approved CA's.<br>
 > To make requests work in both dev / test and production, point it to the CA-cert file of your OS.<br>
 > 
 > ["REQUESTS_CA_BUNDLE"] ='/path/to/your/ssl/ca-certs'
 >
-> **On Debian & derivatives**
-> ["REQUESTS_CA_BUNDLE"] ='/etc/ssl/certs/ca-certificates.crt'
-> **On Arch & derivatives**
-> ["REQUESTS_CA_BUNDLE"] ='/etc/ca-certificates/extracted/tls-ca-bundle.pem'
+> **On Debian & derivatives**<br>
+> ["REQUESTS_CA_BUNDLE"] ='/etc/ssl/certs/ca-certificates.crt'<br>
+> <br>
+> **On Arch & derivatives**<br>
+> ["REQUESTS_CA_BUNDLE"] ='/etc/ca-certificates/extracted/tls-ca-bundle.pem'<br>
 
 ```python
 # Make this import in your main.py, eg. the first loaded file
@@ -23,10 +24,6 @@ os.environ["REQUESTS_CA_BUNDLE"] ='/etc/ca-certificates/extracted/tls-ca-bundle.
 ```
 
 
-
-
-
-
 ### Signing Flow:
 
 1. Root Key and cert creation
@@ -34,8 +31,8 @@ os.environ["REQUESTS_CA_BUNDLE"] ='/etc/ca-certificates/extracted/tls-ca-bundle.
 3. Client / Server certs, signed by intermediate
 
 
-### Folder Skel for CA
-The root and intermediate folder must  have a specific directory skeleton for a proper cert mechnanism
+### Directory Skels for signing CA
+The root and intermediate folder must  have a specific directory skeleton for a proper cert mechanism
 
 [dirname]<br>
 ├─crl/<br>
@@ -46,6 +43,7 @@ The root and intermediate folder must  have a specific directory skeleton for a 
 ├─root_cert.pem<br>
 └─index.txt<br>
 
+
 > [!NOTE]
 > Serial & index.txt are managed by the cert mechanism.<br>
 > Every time a cert is signed by either the intermediate or root CA, a new serial is emitted.
@@ -54,11 +52,18 @@ The root and intermediate folder must  have a specific directory skeleton for a 
 
 
 ### 1. Root Key/Pair
+We will work in /srv/ to keep things simple
+
+> [!NOTE]
+> All the commands are executed as root.<br>
+> If you don't have root access, prepend sudo
+
 
 - Create folder Structure
 
 ```bash
-cd /root/RSCerts/certs
+mkdir /srv/certs
+cd /srv/certs
 mkdir certs crl newcerts private
 chmod 700 private
 touch index.txt
@@ -77,15 +82,15 @@ openssl genrsa -aes256 -out private/ca.key.pem 2048
 
 ```bash
 openssl req -config ca_root.conf \ 
--key /root/RSCerts/certs/private/rimshotCA.key \
+-key /srv/certs/private/rimshotCA.key \
 -new -x509 -days 7300 -sha256 -extensions v3_ca \
--out /root/RSCerts/certs/Rimshot_Root_CA.cert.pem
+-out /srv/certs/Your_RootCA_Name.cert.pem
 ```
 
 - Control the certificate
 
 ```
-openssl x509 -noout -text -in Rimshot_Root_CA.cert.pem 
+openssl x509 -noout -text -in Your_RootCA_Name.cert.pem 
 ```
 
 ### 2. Intermediate Key/Pair
@@ -93,7 +98,8 @@ openssl x509 -noout -text -in Rimshot_Root_CA.cert.pem
 - Create folder Structure
 
 ```bash
-cd /root/RSCerts/intermediate
+mkdir /srv/intemediate
+cd /srv/intermediate
 mkdir certs crl newcerts private
 chmod 700 private
 touch index.txt
@@ -111,41 +117,42 @@ openssl genrsa -aes256 -out private/Rimshot_Tls.key.pem 2048
 - Create a CSR (certifivate signing request) **Make sure to sepecify intermediate/ca_inter.conf**
 
 ```bash
-openssl req -config /root/RSCerts/intermediate/ca_inter.conf -new -sha256 \
-    -key /root/RSCerts/intermediate/private/rimshot_tls.key.pem \
-    -out /root/RSCerts/intermediate/csr/Rimshot_Tls.csr.pem
+openssl req -config /srv/intermediate/ca_inter.conf -new -sha256 \
+    -key /srv/intermediate/private/rimshot_tls.key.pem \
+    -out /srv/intermediate/csr/Rimshot_Tls.csr.pem
 ```
 
-- Create the intermediate certificate **Make sure to sepecify certs/ca_root.conf**
+- Create the intermediate certificate **Make sure to specify certs/ca_root.conf**
 
 ```bash
-openssl ca -config /root/RSCerts/certs/ca_root.conf -extensions v3_intermediate_ca \
--days 3650 -notext -md sha256 -in /root/RSCerts/intermediate/csr/Rimshot_Tls.csr.pem \
--out /root/RSCerts/intermediate/certs/Rimshot_Tls_CA.cert.pem
+openssl ca -config /srv/certs/ca_root.conf -extensions v3_intermediate_ca \
+-days 3650 -notext -md sha256 -in /srv/intermediate/csr/Rimshot_Tls.csr.pem \
+-out /srv/intermediate/certs/Your_SigCA.cert.pem
 ```
 
 - Test the new intermediate cert
 
 ```bash
-openssl x509 -noout -text -in /root/RSCerts/intermediate/certs/Rimshot_Tls_CA.cert.pem
+openssl x509 -noout -text -in /srv/certs/intermediate/certs/Your_SigCA.cert.pem
 ```
 
 - Verify the intermediate cert Should return ok
 
 ```bash
-openssl verify -CAfile /root/RSCerts/certs/certs/Rimshot_Root_CA.cert.pem /root/RSCerts/intermediate/certs/Rimshot_Tls_CA.cert.pem
+openssl verify -CAfile /srv/certs/certs/certs/Your_RootCA_Name.cert.pem /srv/intermediate/certs/Your_SigCA.cert.pem
 ```
 
 - Create a cert chain file Needed for applications to verify the signing cert against the root cert
 
 ```bash
-cat /root/RSCerts/intermediate/certs/Rimshot_Tls_CA.cert.pem /root/RSCerts/certs/certs/Rimshot_Root_CA.cert.pem > /root/RSCerts/intermediate/certs/Rimshot-chain.cert.pem
+cat /srv/intermediate/certs/Your_SigCA.cert.pem /srv/certs/certs/Your_RootCA_Name.cert.pem > /srv/intermediate/certs/Rimshot-chain.cert.pem
 ```
 
 > [!NOTE]
 >
 > Our certificate chain file must include the root certificate because no client application knows about it yet.<br />
 > A better option, particularly if you’re administrating an intranet, is to install your root certificate on every client that needs to connect. In that case, the chain file need only contain your intermediate certificate
+
 
 ### 3. Server | Client Key/Pair
 
@@ -157,32 +164,32 @@ cat /root/RSCerts/intermediate/certs/Rimshot_Tls_CA.cert.pem /root/RSCerts/certs
 openssl genrsa -out private/testcloud.key.pem 2048
 ```
 
-- Create a CSR (certifivate signing request) **Make sure to sepicify intermediate/ca_server.conf**
+- Create a CSR (Certificate Signing Request) **Make sure to sepicify intermediate/ca_server.conf**
 
 ```bash
-openssl req -config /root/RSCerts/intermediate/ca_server.conf -new -sha256 \
-    -key /root/RSCerts/intermediate/private/testcloud.key.pem \
-    -out /root/RSCerts/intermediate/csr/testcloud_cert.csr.pem
+openssl req -config /srv/intermediate/ca_server.conf -new -sha256 \
+    -key /srv/intermediate/private/testcloud.key.pem \
+    -out /srv/intermediate/csr/testcloud_cert.csr.pem
 ```
 
 - Create the server certificate **Make sure to sepecify certs/ca_server.conf**
 
 ```bash
-openssl ca -config /root/RSCerts/intermediate/ca_server.conf -extensions server_cert \
--days 400 -notext -md sha256 -in /root/RSCerts/intermediate/csr/testcloud_cert.csr.pem \
--out /root/RSCerts/intermediate/certs/testcloud.rimshot.cert.pem
+openssl ca -config /srv/intermediate/ca_server.conf -extensions server_cert \
+-days 400 -notext -md sha256 -in /srv/intermediate/csr/testcloud_cert.csr.pem \
+-out /srv/intermediate/certs/testcloud.rimshot.cert.pem
 ```
 
 - Test the new intermediate cert
 
 ```bash
-openssl x509 -noout -text -in /root/RSCerts/intermediate/certs/testcloud.rimshot.cert.pem
+openssl x509 -noout -text -in /srv/intermediate/certs/testcloud.rimshot.cert.pem
 ```
 
 - Verify the intermediate cert Should return ok
 
 ```bash
-openssl verify -CAfile /root/RSCerts/intermediate/certs/Rimshot-chain.cert.pem /root/RSCerts/intermediate/certs/testcloud.rimshot.cert.pem
+openssl verify -CAfile /srv/intermediate/certs/Rimshot-chain.cert.pem /srv/intermediate/certs/testcloud.rimshot.cert.pem
 ```
 
 ---
@@ -208,7 +215,7 @@ default_ca = CA_default
 
 [ CA_default ]
 # Directory and file locations. 
-dir              = /root/RSCerts/certs
+dir              = /srv/certs
 certs            = $dir/certs
 crl_dir          = $dir/crl
 new_certs_dir    = $dir/newcerts
@@ -218,11 +225,11 @@ RANDFILE         = $dir/private/.rand
 
 # The root key and root certificate.
 private_key      = $dir/private/rimshotCA.key
-certificate      = $dir/certs/Rimshot_Root_CA.cert.pem
+certificate      = $dir/certs/Your_RootCA_Name.cert.pem
 
 # For certificate revocation lists.
 crlnumber        = $dir/crlnumber
-crl              = $dir/crl/Rimshot_Root_CA.crl.pem
+crl              = $dir/crl/Your_RootCA_Name.crl.pem
 crl_extensions   = crl_ext
 default_crl_days = 30
 
@@ -349,7 +356,7 @@ extendedKeyUsage = critical, OCSPSigning
 ```bash
 [ CA_default ]
 # Directory and file locations.
-dir              = /root/RScerts/intermediate
+dir              = /srv/intermediate
 certs            = $dir/certs
 crl_dir          = $dir/crl
 new_certs_dir    = $dir/newcerts
@@ -359,7 +366,7 @@ RANDFILE         = $dir/private/.rand
 
 # The root key and root certificate.
 private_key      = $dir/private/Rimshot_Tls_CA.key.pem
-certificate      = $dir/certs/Rimshot_Tls_CA.cert.pem
+certificate      = $dir/certs/Your_SigCA.cert.pem
 
 # For certificate revocation lists.
 crlnumber        = $dir/crlnumber
