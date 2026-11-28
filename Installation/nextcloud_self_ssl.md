@@ -21,7 +21,7 @@
 > Serial & index.txt are managed by the cert mechanism.<br>
 > Every time a cert is signed by either the intermediate or root CA, a new serial is emitted.
 > index.txt holds the database to all emitted certs.<br>
-> **Do not alter these files!**
+> **Do not alter these files manually!**
 
 
 ### 1. Root Key/Pair
