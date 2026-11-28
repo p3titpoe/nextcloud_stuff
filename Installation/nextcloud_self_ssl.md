@@ -197,12 +197,31 @@ openssl x509 -noout -text -in /srv/intermediate/certs/Your-Server.cert.pem
 openssl verify -CAfile /srv/intermediate/certs/You-Chain.cert.pem /srv/intermediate/certs/Your-Server.cert.pem
 ```
 ---
-### 4. 
+### 4. Make your keys accessible
+For the server to grab the keys, we're going to create the directory /srv/sites/<br>
+Inside this, create a directory for your site, the cd into it
+
+```bash
+mkdir /srv/sites/
+mkdir /srv/sites/your-site.com
+cd /srv/sites/your-site.com 
+```
+Now, symlink the cert & key from from site, as well as the chain.crt
+
+
+```bash
+ln -s /srv/intermediate/certs/Your-Server.cert.pem
+ln -s /srv/intermediate/certs/Your-Server.key.pem
+ln -s /srv/intermediate/certs/Your-Chain.cert.pem
+
+```
+SSL configs for servers should point to these symlinks
+
 
 
 ---
 
-### 4. Update your CA
+### 5. Update your CA
 ##### Debian 
 - Copy your ROOT CA file to here
 ```bash
@@ -230,7 +249,7 @@ update-ca-trust
 ```
 
 ---
-### 5. Configs
+### 6. Configs
 
 ##### CA_ROOT CONFIG
 > [!CAUTION]
@@ -463,12 +482,58 @@ organizationalUnitName_default	=
 emailAddress_default            = 
 commonName						=
 
+[ v3_ca ]
+# Extensions for a typical CA (`man x509v3_config`).
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid:always,issuer
+basicConstraints = critical, CA:true
+keyUsage = critical, digitalSignature, cRLSign, keyCertSign
+
 [ v3_intermediate_ca ]
 # Extensions for a typical intermediate CA (`man x509v3_config`).
 subjectKeyIdentifier = hash
 authorityKeyIdentifier = keyid:always,issuer
 basicConstraints = critical, CA:true, pathlen:0
 keyUsage = critical, digitalSignature, cRLSign, keyCertSign
+
+[ usr_cert ]
+# Extensions for client certificates (`man x509v3_config`).
+basicConstraints = CA:FALSE
+nsCertType = client, email
+nsComment = "OpenSSL Generated Client Certificate"
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid,issuer
+keyUsage = critical, nonRepudiation, digitalSignature, keyEncipherment
+extendedKeyUsage = clientAuth, emailProtection
+
+[ server_cert ]
+# Extensions for server certificates (`man x509v3_config`).
+basicConstraints = CA:FALSE
+nsCertType = server
+nsComment = "OpenSSL Generated Server Certificate"
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid,issuer:always
+keyUsage = critical, nonRepudiation, digitalSignature, keyEncipherment
+extendedKeyUsage = serverAuth
+#subjectAltName = @alt_names
+
+#[ alt_names ]
+#DNS.1 = example.com
+#DNS.2 = www.example.com
+#DNS.3 = m.example.com
+
+[ crl_ext ]
+# Extension for CRLs (`man x509v3_config`).
+authorityKeyIdentifier=keyid:always
+
+[ ocsp ]
+# Extension for OCSP signing certificates (`man ocsp`).
+basicConstraints = CA:FALSE
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid,issuer
+keyUsage = critical, digitalSignature
+extendedKeyUsage = critical, OCSPSigning
+
 
 ```
 
@@ -481,6 +546,7 @@ keyUsage = critical, digitalSignature, cRLSign, keyCertSign
 
 
 ```bash
+#SNIPPET FROM COPIED ca_inter.conf
 [ req ]
 # Options for the `req` tool (`man req`).
 default_bits        = 2048
@@ -498,14 +564,14 @@ localityName                    = Locality Name
 organizationalUnitName          = Organizational Unit Name
 emailAddress					= Email Address
 
-# YOUR INFORMATION **<-- REPLACE YOUR INFORMATIONS HERE **
+# YOUR INFORMATION 
 countryName_default             = 
-stateOrProvinceName_default     = 
-localityName_default            = 
+stateOrProvinceName_default     =            
+localityName_default            =             **<-- REPLACE YOUR INFORMATIONS HERE **
 0.organizationName_default      = 
 organizationalUnitName_default	= 
 emailAddress_default            = 
-commonName						= **YOUR-DOMAIN.com**
+commonName						= **<-- YOUR-DOMAIN.com  here**
 
 [ server_cert ]
 # Extensions for server certificates (`man x509v3_config`).
@@ -514,7 +580,7 @@ nsCertType 				= server
 nsComment 				= "OpenSSL Generated Server Certificate"
 subjectKeyIdentifier 	= hash
 authorityKeyIdentifier  = keyid,issuer:always
-keyUsage 				= critical, nonRepudiation, digitalSignature, keyEncipherment,Encipherment
+keyUsage 				= critical, nonRepudiation, digitalSignature, keyEncipherment,dataEncipherment
 extendedKeyUsage 		= serverAuth
 subjectAltName 			= @alt_names
 
