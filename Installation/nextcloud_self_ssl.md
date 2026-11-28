@@ -106,7 +106,7 @@ touch index.txt
 echo 1000 > serial
 ```
 
-- Save [this config]( as ca_inter.conf
+- Save [this config](#CA_INTER-CONF)as ca_inter.conf in /srv/intermediate/<br>
   It largely ressembles the ca_root.conf, with differences in dir, pathlen:0, different sign policies
 - Generate the intermediate key
 
@@ -114,7 +114,7 @@ echo 1000 > serial
 openssl genrsa -aes256 -out private/Rimshot_Tls.key.pem 2048
 ```
 
-- Create a CSR (certifivate signing request) **Make sure to sepecify intermediate/ca_inter.conf**
+- Create a CSR (certifivate signing request) **Make sure to specify intermediate/ca_inter.conf**
 
 ```bash
 openssl req -config /srv/intermediate/ca_inter.conf -new -sha256 \
@@ -164,7 +164,7 @@ cat /srv/intermediate/certs/Your_SigCA.cert.pem /srv/certs/certs/Your_RootCA_Nam
 openssl genrsa -out private/testcloud.key.pem 2048
 ```
 
-- Create a CSR (Certificate Signing Request) **Make sure to sepicify intermediate/ca_server.conf**
+- Create a CSR (Certificate Signing Request) **Make sure to specify intermediate/ca_server.conf**
 
 ```bash
 openssl req -config /srv/intermediate/ca_server.conf -new -sha256 \
@@ -207,6 +207,9 @@ cp your/cert/file /usr/local/share/ca-certificates/
 ---
 
 ##### CA_ROOT CONFIG
+> [!CAUTION]
+> Fill the blank DEFAULTS setting with your informations
+
 
 ```bash
 [ ca ]
@@ -279,14 +282,14 @@ localityName                    = Locality Name
 organizationalUnitName          = Organizational Unit Name
 emailAddress			= Email Address
 
-# Optionally, specify some defaults.
-countryName_default             = LU
-stateOrProvinceName_default     = Luxembourg
-localityName_default            = Bech-Kleinmacher
-0.organizationName_default      = Rimshot
-organizationalUnitName_default	= 1A
-emailAddress_default            = hello@rimshot.lu
-commonName			= Rimshot Root CA
+# YOUR INFORMATION
+countryName_default             = 
+stateOrProvinceName_default     = 
+localityName_default            = 
+0.organizationName_default      = 
+organizationalUnitName_default	= 
+emailAddress_default            = 
+commonName			= 
 
 [ v3_ca ]
 # Extensions for a typical CA (`man x509v3_config`).
@@ -351,8 +354,11 @@ extendedKeyUsage = critical, OCSPSigning
 
 ---
 
-##### ca_inter.conf
+##### CA_INTER CONF
 
+> [!CAUTION]
+> Fill the blank DEFAULTS setting with your information
+ 
 ```bash
 [ CA_default ]
 # Directory and file locations.
@@ -421,14 +427,14 @@ localityName                    = Locality Name
 organizationalUnitName          = Organizational Unit Name
 emailAddress					= Email Address
 
-# Optionally, specify some defaults.
-countryName_default             = LU
-stateOrProvinceName_default     = Luxembourg
-localityName_default            = Bech-Kleinmacher
-0.organizationName_default      = Rimshot
-organizationalUnitName_default	= 1B
-emailAddress_default            = hello@rimshot.lu
-commonName						= Rimshot Tls CA
+# YOUR INFORMATION
+countryName_default             = 
+stateOrProvinceName_default     = 
+localityName_default            =
+0.organizationName_default      = 
+organizationalUnitName_default	= 
+emailAddress_default            = 
+commonName						=
 
 [ v3_intermediate_ca ]
 # Extensions for a typical intermediate CA (`man x509v3_config`).
@@ -442,6 +448,10 @@ keyUsage = critical, digitalSignature, cRLSign, keyCertSign
 ---
 
 ##### ca_server.conf
+> [!CAUTION]
+> Fill the blank DEFAULTS setting with your informations<br>
+> Special caution to commonName
+
 
 ```bash
 [ ca ]
@@ -506,7 +516,7 @@ localityName                    = Locality Name
 organizationalUnitName          = Organizational Unit Name
 emailAddress					= Email Address
 
-#Specify some defaults.
+# YOUR INFORMATION
 countryName_default             = 
 stateOrProvinceName_default     = 
 localityName_default            = 
