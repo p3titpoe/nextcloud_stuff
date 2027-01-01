@@ -8,7 +8,7 @@ Ventures into NextCloud server & app development.
 
 ### How to
  - **[Webhooks](how_to/Webhooks.md)**
- - **[Notify push](how_to/Webhooks.md)**
+ - **[Notify push](how_to/notify_push.md)**
 
 
 ### Useful Links
